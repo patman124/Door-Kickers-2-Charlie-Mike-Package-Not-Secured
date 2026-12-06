@@ -10,11 +10,13 @@ This mod removes that shortcut. Missions keep going ("Charlie Mike", continue mi
 | Abduction | Win when the HVT is arrested and all enemies are dead | The HVT has to be brought to the extraction zone |
 | Extract VIP / Escort VIP | Win when all enemies are dead | The VIP has to reach the safe zone |
 
+The mission objective text is updated to match, for example "Escort every surviving hostage to the Rescue Zone". This text is in English in every game language.
+
 How you lose is unchanged: a dead hostage, HVT or VIP, or your squad wiped out. Other mission types aren't affected.
 
 ## Install
 
-The mod is a single file, `dbghelp.dll`, that goes next to `DoorKickers2.exe`. Steam Workshop can't install it, so it's a manual install.
+The mod is a single file, `dbghelp.dll`, that goes next to `DoorKickers2.exe`.
 
 ### Windows
 
@@ -31,7 +33,7 @@ The mod is a single file, `dbghelp.dll`, that goes next to `DoorKickers2.exe`. S
 
 ### Check that it's working
 
-After you launch the game, a file named `charlie_mike_log.txt` appears in the game folder. Its last line should start with `OK:`.
+After you launch the game, a file named `charlie_mike_log.txt` appears in the game folder. It should contain a line starting with `OK:`, and Hostage Rescue missions should show "Escort every surviving hostage to the Rescue Zone" as the objective.
 
 ## Uninstall
 
@@ -56,6 +58,7 @@ Every built-in Hostage Rescue map has a rescue zone. A custom map without one ca
 - **Hostage Rescue:** the "not all hostages rescued, but enemies are dead → win" branch now goes to "mission continues".
 - **Abduction:** removes the swap that counts an arrested HVT as extracted once all enemies are dead.
 - **Extract / Escort VIP:** the same branch redirect as Hostage Rescue.
+- **Objective text:** points the four mission types' objective-text entries at built-in text that matches the new rules. This only happens when the rule patches applied, so the text never claims rules that aren't active.
 
 `DoorKickers2.exe` on disk is never modified, and Steam's "Verify integrity of game files" won't remove the mod.
 
