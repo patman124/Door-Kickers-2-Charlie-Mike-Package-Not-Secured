@@ -38,6 +38,43 @@ static int write_bytes(BYTE *dst, const BYTE *src, size_t n) {
     return 1;
 }
 
+// Objective text. The game reads it from a table of localization keys (one per mission type) and
+// shows a table entry as literal text when it isn't an "@key". Pointing the four entries at our own
+// text makes the DLL self-contained, and also bypasses the companion Workshop mod's
+// "DLL NOT LOADED" warning (which overrides the stock "@scenario_conditions_*" keys).
+static const char *const obj_keys[4] = {
+    "@scenario_conditions_hostage", "@scenario_conditions_abduction",
+    "@scenario_conditions_vip_escort", "@scenario_conditions_vip_extract"};
+static const char *const obj_text[4] = {
+    "Escort every surviving hostage to the Rescue Zone\nEliminate all terrorists (optional)",
+    "Capture the enemy HVT alive and bring them to the Rescue Zone\nEliminate all terrorists (optional)",
+    "Escort the VIP to the Rescue Zone\nEliminate all terrorists (optional)",
+    "Find the VIP and bring them to the Rescue Zone\nEliminate all terrorists (optional)"};
+
+static void set_objective_texts(BYTE *base, IMAGE_NT_HEADERS *nt) {
+    IMAGE_SECTION_HEADER *sec = IMAGE_FIRST_SECTION(nt);
+    BYTE *rd = NULL; size_t rlen = 0;
+    for (int i = 0; i < nt->FileHeader.NumberOfSections; i++)
+        if (!memcmp(sec[i].Name, ".rdata", 6)) { rd = base + sec[i].VirtualAddress; rlen = sec[i].Misc.VirtualSize; }
+    if (!rd) { logmsg("text: .rdata not found - stock objective text kept"); return; }
+    int done = 0;
+    for (int t = 0; t < 4; t++) {
+        // 1) find the key string itself ("\0@scenario_conditions_x\0")
+        int pat[64]; size_t n = strlen(obj_keys[t]), c;
+        pat[0] = 0; for (size_t j = 0; j < n; j++) pat[j + 1] = (BYTE)obj_keys[t][j]; pat[n + 1] = 0;
+        int cnt; BYTE *k = find_unique(rd, rlen, pat, n + 2, &cnt);
+        if (!k) { logmsg("text: key %s found %d times - skipped", obj_keys[t], cnt); continue; }
+        // 2) find the single table slot pointing at it (pointers are already relocated)
+        ULONG_PTR want = (ULONG_PTR)(k + 1); BYTE *slot = NULL; c = 0;
+        for (BYTE *p = rd; p + 8 <= rd + rlen; p += 8)
+            if (*(ULONG_PTR *)p == want) { slot = p; c++; }
+        if (c != 1) { logmsg("text: table slot for %s found %d times - skipped", obj_keys[t], (int)c); continue; }
+        ULONG_PTR txt = (ULONG_PTR)obj_text[t];
+        if (write_bytes(slot, (const BYTE *)&txt, sizeof txt)) done++;
+    }
+    logmsg("text: %d/4 objective texts set to Charlie Mike wording", done);
+}
+
 static void apply_patches(void) {
     BYTE *base = (BYTE *)GetModuleHandleA(NULL);
     IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)(base + ((IMAGE_DOS_HEADER *)base)->e_lfanew);
@@ -74,6 +111,7 @@ static void apply_patches(void) {
     int ok = write_bytes(hj, hp, 2) && write_bytes(a + 10, np, 7) && write_bytes(vj, vp, 6);
     logmsg(ok ? "OK: Hostage Rescue, Abduction and VIP missions now require the objective"
               : "ERROR: VirtualProtect failed");
+    if (ok) set_objective_texts(base, nt);
 }
 
 // ---- dbghelp proxy ----

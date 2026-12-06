@@ -1,0 +1,8 @@
+# Charlie Mike - Package Not Secured (Workshop companion)
+# These override the stock objective text with a warning. When the Charlie Mike DLL is
+# active it supplies its own objective text and these entries are never shown.
+
+@scenario_conditions_hostage=[!] CHARLIE MIKE DLL NOT LOADED: objective NOT enforced\nSee the Workshop page for install instructions\nHostages must survive (or be rescued)\nEliminate all terrorists (optional)
+@scenario_conditions_abduction=[!] CHARLIE MIKE DLL NOT LOADED: objective NOT enforced\nSee the Workshop page for install instructions\nSecure and extract the enemy HVT, alive\nEliminate all terrorists (optional)
+@scenario_conditions_vip_escort=[!] CHARLIE MIKE DLL NOT LOADED: objective NOT enforced\nSee the Workshop page for install instructions\nEscort VIP to the safe zone\nEliminate all terrorists (optional)
+@scenario_conditions_vip_extract=[!] CHARLIE MIKE DLL NOT LOADED: objective NOT enforced\nSee the Workshop page for install instructions\nFind and extract the VIP\nEliminate all terrorists (optional)

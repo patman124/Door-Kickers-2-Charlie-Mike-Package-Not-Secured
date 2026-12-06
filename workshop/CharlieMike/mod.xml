@@ -1,0 +1,9 @@
+<Mod
+	title="Charlie Mike - Package Not Secured"
+	description="Companion to the Charlie Mike DLL. Hostage Rescue, Abduction and VIP missions no longer end just because every enemy is dead: you have to bring the package to the Rescue Zone. This Workshop item only updates the objective text. The rule change itself is a small DLL you install by hand from GitHub (link and install steps on the Workshop page). Without the DLL, missions show a warning instead of the objective text."
+	author="patman124"
+	tags="Other,UI"
+	changeNotes=""
+	languageMod=""
+	gameVersion="114"
+/>
