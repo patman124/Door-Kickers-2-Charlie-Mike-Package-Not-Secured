@@ -72,3 +72,9 @@ or with MinGW-w64:
 ```
 x86_64-w64-mingw32-gcc -shared -O2 -s -o dbghelp.dll charlie_mike.c
 ```
+
+## License
+
+MIT. See [LICENSE](LICENSE). You can use, modify and share the source, including in your own mods, as long as the copyright notice comes with it.
+
+Door Kickers 2 is made by KillHouse Games. This is an unofficial fan mod and isn't affiliated with them.
