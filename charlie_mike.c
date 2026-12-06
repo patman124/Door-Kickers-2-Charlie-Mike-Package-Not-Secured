@@ -40,8 +40,7 @@ static int write_bytes(BYTE *dst, const BYTE *src, size_t n) {
 
 // Objective text. The game reads it from a table of localization keys (one per mission type) and
 // shows a table entry as literal text when it isn't an "@key". Pointing the four entries at our own
-// text makes the DLL self-contained, and also bypasses the companion Workshop mod's
-// "DLL NOT LOADED" warning (which overrides the stock "@scenario_conditions_*" keys).
+// text updates the objectives to match the new rules without needing any localization files.
 static const char *const obj_keys[4] = {
     "@scenario_conditions_hostage", "@scenario_conditions_abduction",
     "@scenario_conditions_vip_escort", "@scenario_conditions_vip_extract"};
