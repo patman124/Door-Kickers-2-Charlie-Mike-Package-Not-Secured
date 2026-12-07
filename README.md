@@ -1,4 +1,7 @@
-# Door Kickers 2: Charlie Mike - Package Not Secured
+# Door Kickers 2: Charlie Mike - Package Not Secured (Modloader version)
+
+> This branch is the version for the [Door Kickers 2 Modloader](https://github.com/gabrweu/doorkickers-modloader) (dk2ml).
+> For the standalone version, which needs no modloader, see the [`main` branch](../../tree/main).
 
 In stock Door Kickers 2, a mission ends in victory as soon as every enemy is dead, even when the real objective isn't done. You never have to walk the hostages to the rescue zone, so every mission plays like Clear Hostiles.
 
@@ -14,34 +17,33 @@ The mission objective text is updated to match, for example "Escort every surviv
 
 How you lose is unchanged: a dead hostage, HVT or VIP, or your squad wiped out. Other mission types aren't affected.
 
+## Which version should I use?
+
+- **Modloader version (this branch):** install the Door Kickers 2 Modloader once, then subscribe to the mod on the Steam Workshop. No files to copy for the mod itself.
+- **Standalone version ([`main`](../../tree/main)):** a single `dbghelp.dll` you copy into the game folder. No modloader needed.
+
+Don't install both. The modloader and the standalone version are both a `dbghelp.dll` in the game folder, so whichever is copied last replaces the other. With the modloader installed, use this version.
+
 ## Install
 
-The mod is a single file, `dbghelp.dll`, that goes next to `DoorKickers2.exe`.
+1. Install the [Door Kickers 2 Modloader](https://github.com/gabrweu/doorkickers-modloader) (see its install steps). If you had the standalone `dbghelp.dll`, the modloader's `dbghelp.dll` replaces it.
+2. Subscribe to Charlie Mike - Package Not Secured on the Steam Workshop and enable it in the game's Mods menu.
+3. Quit the game and start it again through Steam. The modloader asks for permission before it runs a Workshop mod's code: choose Continue.
 
-### Windows
-
-1. In Steam, right-click Door Kickers 2 → Manage → Browse local files.
-2. Copy `dbghelp.dll` into that folder.
-
-### Linux / Steam Deck (Proton)
-
-1. Copy `dbghelp.dll` into the game folder (usually `~/.local/share/Steam/steamapps/common/DoorKickers2/`).
-2. In Steam, right-click Door Kickers 2 → Properties → Launch Options, and set:
-   ```
-   WINEDLLOVERRIDES="dbghelp=n,b" %command%
-   ```
+On Linux / Steam Deck (Proton), the modloader needs this launch option (Steam → right-click Door Kickers 2 → Properties → Launch Options):
+```
+WINEDLLOVERRIDES="dbghelp=n,b" %command%
+```
 
 ### Check that it's working
 
-After you launch the game, a file named `charlie_mike_log.txt` appears in the game folder. It should contain a line starting with `OK:`, and Hostage Rescue missions should show "Escort every surviving hostage to the Rescue Zone" as the objective.
+`dk2ml.log` in the game folder should contain a line from `charlie_mike.dll` starting with `OK:`. Hostage Rescue missions show "Escort every surviving hostage to the Rescue Zone" as the objective.
 
-## Uninstall
-
-Delete `dbghelp.dll` from the game folder. On Linux, also clear the launch option.
+If the objective instead starts with `[!] DOOR KICKERS 2 MODLOADER NOT INSTALLED`, the mod is enabled but its code isn't running, and the stock rules apply.
 
 ## Game updates
 
-The mod finds the code it changes by searching for byte patterns, not fixed addresses, so it often keeps working after a game update. If an update changes that code and the mod can't find all three patch sites, it **changes nothing**: you get stock rules, and the log says so. It won't crash the game.
+The plugin finds everything it uses by name in the `DoorKickers2.pdb` the game ships with, so it usually keeps working after an update. If an update removes a name it needs, the plugin switches itself off: you get stock rules, and `dk2ml.log` says which name is missing.
 
 ## Co-op
 
@@ -53,28 +55,27 @@ Every built-in Hostage Rescue map has a rescue zone. A custom map without one ca
 
 ## How it works
 
-`dbghelp.dll` is a proxy. The game imports one function from the real `dbghelp.dll` (`MiniDumpWriteDump`, used for crash reports), and the proxy passes that call through to the system copy. When it loads, it patches the game's mission-evaluation code in memory:
+The game decides whether a mission is won or lost in `Scenario_Server::Evaluate`. The plugin puts a modloader safe hook after it. When the game has just declared a win in a Hostage Rescue, Abduction or VIP mission, and not every living hostage, HVT or VIP has been extracted, the plugin changes the result to "mission continues". The game's code itself is never patched, so turning the mod off returns to the stock rules immediately.
 
-- **Hostage Rescue:** the "not all hostages rescued, but enemies are dead → win" branch now goes to "mission continues".
-- **Abduction:** removes the swap that counts an arrested HVT as extracted once all enemies are dead.
-- **Extract / Escort VIP:** the same branch redirect as Hostage Rescue.
-- **Objective text:** points the four mission types' objective-text entries at built-in text that matches the new rules. This only happens when the rule patches applied, so the text never claims rules that aren't active.
-
-`DoorKickers2.exe` on disk is never modified, and Steam's "Verify integrity of game files" won't remove the mod.
+It also points the four mission types' objective-text entries at text that matches the new rules. The Workshop mod's own text files show a "Modloader not installed" warning for these entries, which players only see when the plugin isn't running. If you turn the mod off mid-session, the rules go back to stock at once, but the new objective text stays until you restart the game.
 
 ## Building from source
 
 With [Zig](https://ziglang.org/) (also available through `pip install ziglang`):
 
 ```
-zig cc -target x86_64-windows-gnu -shared -O2 -s -o dbghelp.dll charlie_mike.c
+zig cc -target x86_64-windows-gnu -shared -O2 -s -o charlie_mike.dll charlie_mike_plugin.c
 ```
 
 or with MinGW-w64:
 
 ```
-x86_64-w64-mingw32-gcc -shared -O2 -s -o dbghelp.dll charlie_mike.c
+x86_64-w64-mingw32-gcc -shared -O2 -s -o charlie_mike.dll charlie_mike_plugin.c
 ```
+
+Put the DLL in a `native` folder inside the mod folder (`<mod>\native\charlie_mike.dll`).
+
+`dk2ml/dk2ml.h` is the modloader's plugin API header, copied unchanged from the modloader (MIT, see `dk2ml/LICENSE`).
 
 ## License
 
