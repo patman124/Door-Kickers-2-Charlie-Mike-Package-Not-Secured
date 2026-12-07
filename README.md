@@ -1,5 +1,7 @@
 # Door Kickers 2: Charlie Mike - Package Not Secured
 
+> Using the [Door Kickers 2 Modloader](https://github.com/gabrweu/doorkickers-modloader)? Use the [`modloader` branch](../../tree/modloader) version instead: it installs through the Steam Workshop, and the standalone `dbghelp.dll` below can't be installed alongside the modloader.
+
 In stock Door Kickers 2, a mission ends in victory as soon as every enemy is dead, even when the real objective isn't done. You never have to walk the hostages to the rescue zone, so every mission plays like Clear Hostiles.
 
 This mod removes that shortcut. Missions keep going ("Charlie Mike", continue mission) until the package is actually secured.
