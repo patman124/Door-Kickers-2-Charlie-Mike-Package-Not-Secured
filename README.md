@@ -59,6 +59,22 @@ The game decides whether a mission is won or lost in `Scenario_Server::Evaluate`
 
 It also points the four mission types' objective-text entries at text that matches the new rules. The Workshop mod's own text files show a "Modloader not installed" warning for these entries, which players only see when the plugin isn't running. If you turn the mod off mid-session, the rules go back to stock at once, but the new objective text stays until you restart the game.
 
+## For other mods
+
+Charlie Mike publishes a modloader interface, so another plugin can ask whether the current mission's objective is met, whichever mod's hook runs first. [No Man Left Behind](https://github.com/patman124/Door-Kickers-2-No-Man-Left-Behind) uses it to wait for the package before it holds the mission for fallen troopers.
+
+```c
+typedef struct CharlieMike_Objective {
+    uint32_t structSize;
+    int (*ObjectiveMet)(void);   /* 1 = met (or not a mission type Charlie Mike changes), 0 = package not secured */
+} CharlieMike_Objective;
+
+const CharlieMike_Objective *cm = api->GetInterface("patman124.CharlieMike.Objective", 1, NULL);
+if (cm && cm->ObjectiveMet && !cm->ObjectiveMet()) { /* Charlie Mike is holding the mission */ }
+```
+
+Call it from a hook on `Scenario_Server::Evaluate` (it reads the head counts that function just filled). `GetInterface` returns NULL when Charlie Mike isn't installed or is switched off, and during plugin init.
+
 ## Building from source
 
 With [Zig](https://ziglang.org/) (also available through `pip install ziglang`):

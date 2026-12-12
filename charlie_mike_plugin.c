@@ -4,12 +4,15 @@
 // The game decides win/lose in Scenario_Server::Evaluate, which returns the mission state. Its only caller ignores
 // every output when the state is STATE_INITIAL ("mission continues"). A safe post-hook turns a win back into
 // STATE_INITIAL while the objective isn't done, so the game's code is never patched.
+//
+// Other plugins can ask whether the objective is met through the dk2ml interface "patman124.CharlieMike.Objective"
+// (see CharlieMike_Objective below). No Man Left Behind uses it, so the two mods agree in either load order.
 #include <windows.h>
 #include <stdint.h>
 
 #include "dk2ml/dk2ml.h"
 
-DK2ML_PLUGIN_MANIFEST(1, "Charlie Mike - Package Not Secured", "1.0.0", "patman124",
+DK2ML_PLUGIN_MANIFEST(1, "Charlie Mike - Package Not Secured", "1.1.0", "patman124",
                       "https://github.com/patman124/Door-Kickers-2-Charlie-Mike-Package-Not-Secured", 114);
 
 static const DK2ML_API *g_api;
@@ -39,21 +42,34 @@ static struct {
 };
 #define NUM_MISSIONS (sizeof g_missions / sizeof *g_missions)
 
-static void EvaluatePost(DK2ML_Regs *regs, void *user) {
-    (void)user;
-    if ((int32_t)regs->rax != (int32_t)g_win) return;
+// 1 if the current mission's objective is met (or it isn't a mission type we change), 0 if the package isn't secured.
+// Reads the counts Scenario_Server::Evaluate just filled, so call it from (or right after) that function.
+static int ObjectiveMet(void) {
     BYTE *server = *g_gameServer;
-    if (!server) return;
+    if (!server) return 1;
     BYTE *map = *(BYTE **)(server + g_offMap);
-    if (!map) return;
+    if (!map) return 1;
     int32_t type = *(int32_t *)(map + g_offScenario + g_offType);
     for (size_t i = 0; i < NUM_MISSIONS; i++) {
         if (type != g_missions[i].type) continue;
         BYTE *row = g_counts + (size_t)g_missions[i].row * g_countsSize;
-        int alive = *(int *)(row + g_offAlive), evaced = *(int *)(row + g_offEvaced);
-        if (alive != evaced) DK2ML_SetResult(regs, (uint64_t)g_ongoing);   // package not secured: Charlie Mike
-        return;
+        return *(int *)(row + g_offAlive) == *(int *)(row + g_offEvaced);
     }
+    return 1;
+}
+
+// Published interface: lets another plugin ask whether Charlie Mike would let a win through right now, whatever order
+// the plugins' hooks run in.
+typedef struct CharlieMike_Objective {
+    uint32_t structSize;
+    int (*ObjectiveMet)(void);   // see ObjectiveMet above
+} CharlieMike_Objective;
+static const CharlieMike_Objective g_objectiveInterface = { sizeof(CharlieMike_Objective), ObjectiveMet };
+
+static void EvaluatePost(DK2ML_Regs *regs, void *user) {
+    (void)user;
+    if ((int32_t)regs->rax != (int32_t)g_win) return;
+    if (!ObjectiveMet()) DK2ML_SetResult(regs, (uint64_t)g_ongoing);   // package not secured: Charlie Mike
 }
 
 // Point the four objective texts at wording that matches the new rules. The table entries are the game's own
@@ -106,6 +122,8 @@ DK2ML_EXPORT int DK2ML_PluginInit(const DK2ML_API *api, const DK2ML_PluginInfo *
     if (api->EnableHook(g_evaluate) != DK2ML_OK) return Fail("hook on Evaluate (enable)");
 
     SetObjectiveTexts();
+    if (api->PublishInterface("patman124.CharlieMike.Objective", 1, &g_objectiveInterface) != DK2ML_OK)
+        api->Log("could not publish the objective interface (other mods can't ask Charlie Mike)");
     api->Log("OK: Hostage Rescue, Abduction and VIP missions now require the objective");
     return 0;
 }
