@@ -1,5 +1,5 @@
 // Charlie Mike - Package Not Secured: Door Kickers 2 mod, Modloader (dk2ml) plugin version.
-// Removes the "all enemies dead = win" shortcut for Hostage Rescue, Abduction and VIP missions.
+// Removes the "all enemies dead = win" shortcut for Hostage Rescue, Stop Execution, Abduction and VIP missions.
 //
 // The game decides win/lose in Scenario_Server::Evaluate, which returns the mission state. Its only caller ignores
 // every output when the state is STATE_INITIAL ("mission continues"). A safe post-hook turns a win back into
@@ -12,7 +12,7 @@
 
 #include "dk2ml/dk2ml.h"
 
-DK2ML_PLUGIN_MANIFEST(1, "Charlie Mike - Package Not Secured", "1.1.0", "patman124",
+DK2ML_PLUGIN_MANIFEST(1, "Charlie Mike - Package Not Secured", "1.2.0", "patman124",
                       "https://github.com/patman124/Door-Kickers-2-Charlie-Mike-Package-Not-Secured", 114);
 
 static const DK2ML_API *g_api;
@@ -26,7 +26,8 @@ static int64_t g_win, g_ongoing;
 
 // One row per mission type we change: its sScenario::eType value and the s_counts row of the people to extract.
 // The row numbers have no name in the PDB (the game picks the row in code), so they are the only fixed numbers here:
-// 3 = hostages, 6 = the abduction HVT, 2 = the VIP. Evaluate compares exactly these rows' alive/evaced counts.
+// 3 = hostages, 6 = the abduction HVT, 2 = the VIP. Evaluate compares exactly these rows' alive/evaced counts
+// (Stop Execution hostages use row 3 too; its stock win also needs every enemy dead, which stays).
 static struct {
     const char *typeName;
     int row;
@@ -35,6 +36,8 @@ static struct {
 } g_missions[] = {
     {"TYPE_HOSTAGE_RESCUE", 3,
      "Escort every surviving hostage to the Rescue Zone\nEliminate all terrorists (optional)", 0},
+    {"TYPE_STOP_EXECUTION", 3,
+     "Escort every surviving hostage to the Rescue Zone\nStop the executioners and eliminate all terrorists", 0},
     {"TYPE_ABDUCTION", 6,
      "Capture the enemy HVT alive and bring them to the Rescue Zone\nEliminate all terrorists (optional)", 0},
     {"TYPE_ESCORT_VIP", 2, "Escort the VIP to the Rescue Zone\nEliminate all terrorists (optional)", 0},
@@ -124,6 +127,6 @@ DK2ML_EXPORT int DK2ML_PluginInit(const DK2ML_API *api, const DK2ML_PluginInfo *
     SetObjectiveTexts();
     if (api->PublishInterface("patman124.CharlieMike.Objective", 1, &g_objectiveInterface) != DK2ML_OK)
         api->Log("could not publish the objective interface (other mods can't ask Charlie Mike)");
-    api->Log("OK: Hostage Rescue, Abduction and VIP missions now require the objective");
+    api->Log("OK: Hostage Rescue, Stop Execution, Abduction and VIP missions now require the objective");
     return 0;
 }
